@@ -1,0 +1,118 @@
+<div class="login-container">
+  <div class="container-fluid">
+    <div class="row justify-content-center align-items-center min-vh-100">
+      <div class="col-md-5 col-lg-4">
+        <div class="card shadow-lg">
+          <div class="card-body p-5">
+          <!-- Logo e Título -->
+          <div class="text-center mb-4">
+            <i class="bi bi-heart-pulse-fill text-primary" style="font-size: 3rem;"></i>
+            <h2 class="mt-3 mb-0">Clinica Mais Saude</h2>
+            <p class="text-muted">Sistema de Gestao</p>
+          </div>
+
+          <!-- Erro -->
+          <div class="alert alert-danger" *ngIf="error" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            {{ error }}
+          </div>
+
+          <!-- Formulário -->
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+            <!-- Email -->
+            <div class="mb-3">
+              <label for="email" class="form-label">
+                <i class="bi bi-envelope me-1"></i> Email
+              </label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                formControlName="email"
+                placeholder="seu@email.com"
+                [class.is-invalid]="f['email'].invalid && f['email'].touched"
+              />
+              <div class="invalid-feedback" *ngIf="f['email'].invalid && f['email'].touched">
+                <span *ngIf="f['email'].errors?.['required']">Email é obrigatório</span>
+                <span *ngIf="f['email'].errors?.['email']">Email inválido</span>
+              </div>
+            </div>
+
+            <!-- Senha -->
+            <div class="mb-3">
+              <label for="password" class="form-label">
+                <i class="bi bi-lock me-1"></i> Senha
+              </label>
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                formControlName="password"
+                placeholder="••••••••"
+                [class.is-invalid]="f['password'].invalid && f['password'].touched"
+              />
+              <div class="invalid-feedback" *ngIf="f['password'].invalid && f['password'].touched">
+                <span *ngIf="f['password'].errors?.['required']">Senha é obrigatória</span>
+                <span *ngIf="f['password'].errors?.['minlength']">Senha deve ter no mínimo 6 caracteres</span>
+              </div>
+            </div>
+
+            <!-- Lembrar-me e Esqueci a senha -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="rememberMe">
+                <label class="form-check-label" for="rememberMe">
+                  Lembrar-me
+                </label>
+              </div>
+              <a href="/forgot-password" class="text-decoration-none small">
+                Esqueci minha senha
+              </a>
+            </div>
+
+            <!-- Botão Entrar -->
+            <button
+              type="submit"
+              class="btn btn-primary w-100"
+              [disabled]="loading || loginForm.invalid"
+            >
+              <span *ngIf="!loading">
+                <i class="bi bi-box-arrow-in-right me-2"></i>
+                Entrar
+              </span>
+              <span *ngIf="loading">
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                Entrando...
+              </span>
+            </button>
+          </form>
+
+          <!-- Credenciais de Teste -->
+          <div class="mt-4 p-3 bg-light rounded">
+            <p class="small mb-2"><strong>Credenciais de teste:</strong></p>
+            <p class="small mb-1">
+              <i class="bi bi-person-badge"></i> Admin: admin / admin123
+            </p>
+            <p class="small mb-1">
+              <i class="bi bi-person-badge"></i> Medico: medico / medico123
+            </p>
+            <p class="small mb-0">
+              <i class="bi bi-person-badge"></i> Atendente: atendente / atendente123
+            </p>
+            <p class="small text-muted mt-2 mb-0">
+              Use o email completo: nomedousuario(arroba)clinicamaissaude.com.br
+            </p>
+          </div>
+
+          <!-- Footer -->
+          <div class="text-center mt-4">
+            <p class="text-muted small mb-0">
+              <i class="bi bi-telephone me-1"></i> 0800 100 3213 | (85) 3334-5678
+            </p>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

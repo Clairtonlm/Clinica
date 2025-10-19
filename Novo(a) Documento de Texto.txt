@@ -1,0 +1,70 @@
+Crie um sistema web profissional para a clínica **Mais Saúde** que permita agendamento de consultas e exames, cadastro e administração de médicos, pacientes, funcionários e atendentes. Requisitos principais:
+
+**Tecnologia:**  
+- Frontend: **Angular (última versão estável)** + **Bootstrap 5** (responsivo)  
+- Backend: **Node.js** (Express ou NestJS) em JavaScript/TypeScript  
+- Banco de dados: **PostgreSQL** (ou MongoDB se preferir documento)  
+- Autenticação: **JWT** com refresh tokens; senha armazenada com bcrypt  
+- API REST (documentada com OpenAPI/Swagger)  
+- Deploy: Docker + docker-compose para ambiente local/prod
+
+**Perfis / Roles:**  
+1. `admin` — gerencia tudo (médicos, agendas, exames, funcionários, configs)  
+2. `atendente` — agenda consultas/exames, cadastra pacientes, edita agendamentos (área restrita)  
+3. `medico` — vê sua agenda, confirma/recusa consultas, anota prontuário (acesso limitado)  
+4. `paciente` — acessa via e-mail/senha, vê agendamentos, resultados de exames, altera dados pessoais  
+5. `recepcao` (opcional) — similar à atendente
+
+**Funcionalidades mínimas:**
+- Cadastro e login de usuários (com roles). Recuperação de senha por e-mail (token temporário).  
+- Cadastro CRUD: pacientes, médicos, funcionários, especialidades, tipos de exame, salas/locais.  
+- Agenda por médico: horário de atendimento, tempo de consulta por especialidade, bloqueios (férias/horário indisponível).  
+- Marcação de consulta/exame pelos atendentes via telefone (números: 08001003213 e 8533345678) e pelo paciente no portal.  
+- Visualização de calendário (mensal/semana/dia) por médico e por recepção (use FullCalendar ou componente Angular).  
+- Notificações por e-mail / SMS (via provider — modular para integrar Twilio/MessageBird/SMTP).  
+- Histórico de atendimentos e exames por paciente; upload/visualização de resultados (PDF/imagens).  
+- Permissões: um médico só vê sua agenda; atendentes veem agendas de todos; admin vê tudo.  
+- Relatórios simples: consultas por período, faturamento (se aplicável), ocupação de agenda.  
+- Logs de auditoria para ações críticas (criar/editar/excluir agendamentos).
+
+**Requisitos não-funcionais:**
+- Segurança: proteção contra CSRF, validação e sanitização de inputs, rate limiting em endpoints de login.  
+- Performance: paginação em listas (pacientes, agendamentos).  
+- Testes: unitários e E2E (Jest + Cypress).  
+- Internacionalização (i18n) — Português BR por padrão.  
+- Documentação: README com scripts de setup e Swagger UI para API.
+
+**Modelo de dados (exemplo simplificado):**
+- `users` (id, name, email, password_hash, role, created_at, active)  
+- `medicos` (id, user_id (FK users), crm, especialidades[], telefone, foto, bio)  
+- `pacientes` (id, user_id (FK users, opcional), nome, cpf, nascimento, telefone, email, endereco, convênio)  
+- `especialidades` (id, nome, duração_padrao_minutos)  
+- `agendas` (id, medico_id, dia_semana, inicio, fim, intervalo, ativo) — horários recorrentes  
+- `agendamentos` (id, paciente_id, medico_id, especialidade_id, data_hora_inicio, data_hora_fim, status [agendado, confirmado, cancelado, realizado], origem [telefone, portal], criado_por)  
+- `exames` (id, paciente_id, tipo_exame, data_agendada, resultado_url, status)  
+- `logs` (id, user_id, action, entity, entity_id, timestamp, details)
+
+**Endpoints de exemplo (REST):**
+- Auth: `POST /auth/login`, `POST /auth/refresh`, `POST /auth/forgot`, `POST /auth/reset`  
+- Users: `GET /users`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` (admin)  
+- Pacientes: `GET /pacientes`, `POST /pacientes`, `GET /pacientes/:id`  
+- Médicos: `GET /medicos`, `POST /medicos`, `GET /medicos/:id/agenda`  
+- Agendamentos: `GET /agendamentos?medico=&data=`, `POST /agendamentos`, `PUT /agendamentos/:id/status`, `DELETE /agendamentos/:id`  
+- Exames: `GET /exames`, `POST /exames`, upload resultado `POST /exames/:id/resultado`  
+- Relatórios: `GET /relatorios/ocupacao?start=&end=`
+
+**Fluxos importantes:**
+- Marcar consulta por telefone: atendente verifica agenda do médico → cria agendamento (origem=telefone) → envia confirmação por e-mail/SMS.  
+- Paciente cancela via portal: sistema verifica política de cancelamento (ex.: >=24h) → atualiza status e notifica médico/atendente.  
+- Médico altera disponibilidade: bloqueia períodos específicos e agenda é atualizada.
+
+**UI / Telas (Angular + Bootstrap):**
+- Login / Recuperar senha  
+- Dashboard (diferente para admin/medico/atendente/paciente)  
+- Agenda / Calendário (FullCalendar integrado com API) — entrada rápida para criar agendamento via modal  
+- Formulário de cadastro de paciente (validação CPF/email)  
+- Perfil médico (especialidades, horários)  
+- Lista de agendamentos com filtros (por médico, data, status)  
+- Tela de atendimento (ficha do paciente, anotações, prescrição básica)  
+- Upload e visualização de resultados de exames  
+- Configurações (especialidades, horários, integração de SMS/SMTP)

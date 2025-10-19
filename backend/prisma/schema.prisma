@@ -1,0 +1,309 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ATENDENTE
+  MEDICO
+  PACIENTE
+  RECEPCAO
+}
+
+enum AgendamentoStatus {
+  AGENDADO
+  CONFIRMADO
+  CANCELADO
+  REALIZADO
+  FALTOU
+}
+
+enum AgendamentoOrigemEnum {
+  TELEFONE
+  PORTAL
+  PRESENCIAL
+}
+
+enum ExameStatus {
+  AGENDADO
+  REALIZADO
+  CANCELADO
+  RESULTADO_DISPONIVEL
+}
+
+enum DiaSemana {
+  DOMINGO
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+  SABADO
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  role          Role      @default(PACIENTE)
+  active        Boolean   @default(true)
+  emailVerified Boolean   @default(false) @map("email_verified")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Relações
+  medico           Medico?
+  paciente         Paciente?
+  refreshTokens    RefreshToken[]
+  passwordResets   PasswordReset[]
+  logsCreated      Log[]              @relation("UserCreated")
+  agendamentosCriados Agendamento[]   @relation("AgendamentoCriadoPor")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_resets")
+}
+
+model Especialidade {
+  id                String   @id @default(uuid())
+  nome              String   @unique
+  duracaoPadrao     Int      @default(30) @map("duracao_padrao") // minutos
+  descricao         String?
+  ativo             Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relações
+  medicos       Medico[]
+  agendamentos  Agendamento[]
+
+  @@map("especialidades")
+}
+
+model Medico {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  crm             String   @unique
+  especialidadeId String   @map("especialidade_id")
+  telefone        String?
+  celular         String?
+  foto            String?
+  bio             String?
+  ativo           Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relações
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  especialidade   Especialidade  @relation(fields: [especialidadeId], references: [id])
+  agendas         Agenda[]
+  agendamentos    Agendamento[]
+  bloqueios       BloqueioAgenda[]
+
+  @@map("medicos")
+}
+
+model Paciente {
+  id          String    @id @default(uuid())
+  userId      String?   @unique @map("user_id") // Opcional - paciente pode não ter login
+  nome        String
+  cpf         String    @unique
+  nascimento  DateTime
+  telefone    String?
+  celular     String
+  email       String?
+  endereco    String?
+  cidade      String?
+  estado      String?
+  cep         String?
+  convenio    String?
+  numeroCarteirinha String? @map("numero_carteirinha")
+  ativo       Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relações
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  agendamentos Agendamento[]
+  exames       Exame[]
+  prontuarios  Prontuario[]
+
+  @@map("pacientes")
+}
+
+model Agenda {
+  id          String     @id @default(uuid())
+  medicoId    String     @map("medico_id")
+  diaSemana   DiaSemana  @map("dia_semana")
+  horaInicio  String     @map("hora_inicio") // HH:mm formato
+  horaFim     String     @map("hora_fim")
+  intervalo   Int        @default(30) // minutos entre consultas
+  ativo       Boolean    @default(true)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  // Relações
+  medico Medico @relation(fields: [medicoId], references: [id], onDelete: Cascade)
+
+  @@unique([medicoId, diaSemana])
+  @@map("agendas")
+}
+
+model BloqueioAgenda {
+  id          String   @id @default(uuid())
+  medicoId    String   @map("medico_id")
+  dataInicio  DateTime @map("data_inicio")
+  dataFim     DateTime @map("data_fim")
+  motivo      String?
+  diaInteiro  Boolean  @default(true) @map("dia_inteiro")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relações
+  medico Medico @relation(fields: [medicoId], references: [id], onDelete: Cascade)
+
+  @@map("bloqueios_agenda")
+}
+
+model Agendamento {
+  id                String                 @id @default(uuid())
+  pacienteId        String                 @map("paciente_id")
+  medicoId          String                 @map("medico_id")
+  especialidadeId   String                 @map("especialidade_id")
+  dataHoraInicio    DateTime               @map("data_hora_inicio")
+  dataHoraFim       DateTime               @map("data_hora_fim")
+  status            AgendamentoStatus      @default(AGENDADO)
+  origem            AgendamentoOrigemEnum  @default(PORTAL)
+  observacoes       String?
+  criadoPorId       String                 @map("criado_por_id")
+  confirmadoEm      DateTime?              @map("confirmado_em")
+  canceladoEm       DateTime?              @map("cancelado_em")
+  motivoCancelamento String?               @map("motivo_cancelamento")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+
+  // Relações
+  paciente      Paciente       @relation(fields: [pacienteId], references: [id])
+  medico        Medico         @relation(fields: [medicoId], references: [id])
+  especialidade Especialidade  @relation(fields: [especialidadeId], references: [id])
+  criadoPor     User           @relation("AgendamentoCriadoPor", fields: [criadoPorId], references: [id])
+  prontuario    Prontuario?
+
+  @@map("agendamentos")
+}
+
+model Prontuario {
+  id             String   @id @default(uuid())
+  agendamentoId  String   @unique @map("agendamento_id")
+  pacienteId     String   @map("paciente_id")
+  queixaPrincipal String? @map("queixa_principal")
+  historico      String?
+  exameFisico    String?  @map("exame_fisico")
+  hipotese       String?
+  conduta        String?
+  prescricao     String?
+  observacoes    String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relações
+  agendamento Agendamento @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+  paciente    Paciente    @relation(fields: [pacienteId], references: [id])
+
+  @@map("prontuarios")
+}
+
+model TipoExame {
+  id          String   @id @default(uuid())
+  nome        String   @unique
+  descricao   String?
+  preparo     String?
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relações
+  exames Exame[]
+
+  @@map("tipos_exame")
+}
+
+model Exame {
+  id            String      @id @default(uuid())
+  pacienteId    String      @map("paciente_id")
+  tipoExameId   String      @map("tipo_exame_id")
+  dataAgendada  DateTime    @map("data_agendada")
+  dataRealizado DateTime?   @map("data_realizado")
+  status        ExameStatus @default(AGENDADO)
+  resultadoUrl  String?     @map("resultado_url")
+  observacoes   String?
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  // Relações
+  paciente  Paciente   @relation(fields: [pacienteId], references: [id])
+  tipoExame TipoExame  @relation(fields: [tipoExameId], references: [id])
+
+  @@map("exames")
+}
+
+model Log {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  action    String   // CREATE, UPDATE, DELETE, LOGIN, etc
+  entity    String   // users, agendamentos, etc
+  entityId  String?  @map("entity_id")
+  details   String?  // JSON string com detalhes
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relações
+  user User @relation("UserCreated", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("logs")
+}
+
+model Configuracao {
+  id          String   @id @default(uuid())
+  chave       String   @unique
+  valor       String
+  descricao   String?
+  tipo        String   @default("string") // string, number, boolean, json
+  categoria   String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("configuracoes")
+}
